@@ -1,6 +1,6 @@
 # Gym CRM
 
-Gym CRM manages trainee profiles, trainer profiles, and the training sessions that connect them. It is a Java application built with Spring Framework and Maven. [`GymFacade`](src/main/java/org/example/facade/GymFacade.java) exposes the application operations to Java callers. A command-line demo exercises the same facade against a fresh Spring context and bundled sample data.
+Gym CRM is a Java application for registering trainees and trainers and scheduling sessions between them. It uses Spring Framework for dependency injection, Maven for builds, and in-memory storage. The command-line demo loads sample records and runs the same [`GymFacade`](src/main/java/org/example/facade/GymFacade.java) that Java callers use.
 
 ## Contents
 
@@ -30,21 +30,23 @@ java -version
 mvn -version
 ```
 
-Clone the repository and enter the directory containing [`pom.xml`](pom.xml).
+Clone the repository and run the demo from the directory containing [`pom.xml`](pom.xml).
 
 ```sh
-git clone https://github.com/RezusDarsus/Gym_Spring_Project.git
-cd Gym_Spring_Project
-```
-
-Build and test the project, then run the demo.
-
-```sh
-mvn clean verify
+git clone https://github.com/RezusDarsus/gym-crm.git
+cd gym-crm
 mvn -q compile exec:java
 ```
 
-`clean verify` rebuilds the project, runs the JUnit suite, and produces `target/gym-crm-1.0-SNAPSHOT.jar`. `compile exec:java` runs [`org.example.GymApplication`](src/main/java/org/example/GymApplication.java) with Maven's application classpath. Starting the demo from a clean checkout requires only the second command.
+Maven compiles the application and runs [`org.example.GymApplication`](src/main/java/org/example/GymApplication.java) with its dependencies. The [demo walkthrough](#what-the-demo-does) shows the expected output.
+
+Run the full build separately to execute the tests and package the application.
+
+```sh
+mvn clean verify
+```
+
+The build produces `target/gym-crm-1.0-SNAPSHOT.jar` and writes test results to `target/surefire-reports/`.
 
 ## What the demo does
 
