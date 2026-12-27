@@ -1,49 +1,63 @@
 package org.example.service;
-import lombok.extern.slf4j.Slf4j;
+
+import lombok.RequiredArgsConstructor;
+import org.example.dao.TraineeDao;
+import org.example.dao.TrainerDao;
 import org.example.dao.TrainingDao;
 import org.example.entity.Training;
 import org.example.entity.TrainingType;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Optional;
 
-@Slf4j
 @Service
+@RequiredArgsConstructor
 public class TrainingService {
-    private TrainingDao trainingDao;
-    @Autowired
-    public void setTrainingDao(TrainingDao trainingDao) {
-        this.trainingDao = trainingDao;
-    }
-    public Training createTraining(Long traineeId, Long trainerId, String trainingName, TrainingType trainingTypeName, String trainingDate, Duration trainingDuration) {
-        log.info("Creating training session: Name={}, Type={}, Date={}, Duration={} mins, TraineeID={}, TrainerID={}",
-                trainingName, trainingTypeName.getTrainingTypeName(), trainingDate, trainingDuration.toMinutes(), traineeId, trainerId);
+    private final TrainingDao trainingDao;
+    private final TraineeDao traineeDao;
+    private final TrainerDao trainerDao;
 
-        Training training = new Training(traineeId, trainerId, trainingName, trainingTypeName, trainingDate, trainingDuration);
-        Training savedTraining = trainingDao.saveTraining(training);
-
-        log.info("Training session successfully created: ID={}, Name={}, Type={}, Date={}, Duration={} mins",
-                savedTraining.getTraineeId() + "-" + savedTraining.getTrainerId(), savedTraining.getTrainingName(),
-                savedTraining.getTrainingTypeName().getTrainingTypeName(), savedTraining.getTrainingDate(), savedTraining.getTrainingDuration().toMinutes());
-
-        return savedTraining;
-    }
-    public Optional<Training> getTraining(Long traineeId, Long trainerId) {
-        log.info("Fetching training session: TraineeID={}, TrainerID={}", traineeId, trainerId);
-
-        Optional<Training> training = trainingDao.getTraining(traineeId, trainerId);
-
-        if (training.isPresent()) {
-            log.info("Training session found: ID={}, Name={}, Type={}, Date={}, Duration={} mins",
-                    traineeId + "-" + trainerId, training.get().getTrainingName(),
-                    training.get().getTrainingTypeName().getTrainingTypeName(), training.get().getTrainingDate(),
-                    training.get().getTrainingDuration().toMinutes());
-        } else {
-            log.warn("No training session found for TraineeID={} and TrainerID={}", traineeId, trainerId);
+    public Training createTraining(Long traineeId, Long trainerId, String trainingName, TrainingType trainingType,
+                                   String trainingDate, Duration trainingDuration) {
+        if (trainingName == null || trainingName.isBlank()) {
+            throw new IllegalArgumentException("Training name is required");
+        }
+        if (trainingType == null || trainingType.getTrainingTypeName() == null
+                || trainingType.getTrainingTypeName().isBlank()) {
+            throw new IllegalArgumentException("Training type is required");
+        }
+        if (trainingDuration == null || trainingDuration.isZero() || trainingDuration.isNegative()) {
+            throw new IllegalArgumentException("Training duration must be positive");
+        }
+        if (trainingDate == null) {
+            throw new IllegalArgumentException("Training date is required");
+        }
+        try {
+            LocalDate.parse(trainingDate);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Training date must be a valid ISO date (YYYY-MM-DD)", e);
         }
 
-        return training;
+        // Share the lock with trainee deletion so a session cannot be created for a deleted trainee.
+        synchronized (trainingDao) {
+            if (traineeId == null || traineeDao.getTrainee(traineeId).isEmpty()) {
+                throw new IllegalArgumentException("Unknown trainee ID: " + traineeId);
+            }
+            if (trainerId == null || trainerDao.getTrainer(trainerId).isEmpty()) {
+                throw new IllegalArgumentException("Unknown trainer ID: " + trainerId);
+            }
+            Training training = new Training(traineeId, trainerId, trainingName, trainingType, trainingDate,
+                    trainingDuration);
+            return trainingDao.saveTraining(training);
+        }
+    }
+
+    public Optional<Training> getTraining(Long traineeId, Long trainerId) {
+        synchronized (trainingDao) {
+            return trainingDao.getTraining(traineeId, trainerId);
+        }
     }
 }

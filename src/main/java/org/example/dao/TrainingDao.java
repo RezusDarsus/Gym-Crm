@@ -17,18 +17,21 @@ public class TrainingDao {
     public Training saveTraining(Training training) {
         String compositePrimaryKey = training.getTraineeId() + "-" + training.getTrainerId();
 
-        if (trainingStorage.containsKey(compositePrimaryKey)) {
+        if (trainingStorage.putIfAbsent(compositePrimaryKey, training) != null) {
             log.warn("Failed to save training: Training with ID {} already exists", compositePrimaryKey);
             throw new IllegalArgumentException("Training with ID " + compositePrimaryKey + " already exists");
         }
 
-        trainingStorage.put(compositePrimaryKey, training);
         log.info("Training saved: ID={}, Type={}, TraineeID={}, TrainerID={}",
                 compositePrimaryKey, training.getTrainingTypeName().getTrainingTypeName(),
                 training.getTraineeId(), training.getTrainerId());
         return training;
     }
 
+    public void deleteByTraineeId(Long traineeId) {
+        String traineeKeyPrefix = traineeId + "-";
+        trainingStorage.keySet().removeIf(key -> key.startsWith(traineeKeyPrefix));
+    }
 
     public Optional<Training> getTraining(Long traineeId, Long trainerId) {
         String compositePrimaryKey = traineeId + "-" + trainerId;

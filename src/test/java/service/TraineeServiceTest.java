@@ -1,5 +1,6 @@
 package service;
 import org.example.dao.TraineeDao;
+import org.example.dao.TrainingDao;
 import org.example.entity.Trainee;
 import org.example.service.TraineeService;
 import org.example.service.UserService;
@@ -21,6 +22,9 @@ class TraineeServiceTest {
 
     @Mock
     private TraineeDao traineeDao;
+
+    @Mock
+    private TrainingDao trainingDao;
 
     @InjectMocks
     private TraineeService traineeService;
@@ -87,6 +91,7 @@ class TraineeServiceTest {
         assertTrue(result);
 
         verify(traineeDao, times(1)).deleteTrainee(traineeId);
+        verify(trainingDao).deleteByTraineeId(traineeId);
     }
 
     @Test
