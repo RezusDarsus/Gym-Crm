@@ -28,7 +28,7 @@
   "trainings": [
     {
       "traineeId": 2,
-      "trainerId": 4,
+      "trainerId": 1,
       "trainingName": "Yoga for Beginners",
       "trainingType": "Yoga",
       "trainingDate": "2025-04-05",
@@ -36,7 +36,7 @@
     },
     {
       "traineeId": 1,
-      "trainerId": 3,
+      "trainerId": 2,
       "trainingName": "Advanced Pilates",
       "trainingType": "Pilates",
       "trainingDate": "2025-04-12",

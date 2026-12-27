@@ -14,11 +14,10 @@ public class TrainerDao {
         this.trainerStorage = trainerStorage;
     }
     public Trainer saveTrainer(Trainer trainer) {
-        if (trainerStorage.containsKey(trainer.getUserId())) {
+        if (trainerStorage.putIfAbsent(trainer.getUserId(), trainer) != null) {
             log.warn("Failed to save trainer: ID {} already exists", trainer.getUserId());
             throw new IllegalArgumentException("Trainer with ID " + trainer.getUserId() + " already exists");
         }
-        trainerStorage.put(trainer.getUserId(), trainer);
         log.info("Trainer saved: ID={}, Username={}, Specialization={}", trainer.getUserId(), trainer.getUsername(), trainer.getSpecialization());
         return trainer;
     }
@@ -32,12 +31,11 @@ public class TrainerDao {
         return trainer;
     }
     public Trainer updateTrainer(Trainer trainer) {
-        if (!trainerStorage.containsKey(trainer.getUserId())) {
+        if (trainerStorage.replace(trainer.getUserId(), trainer) == null) {
             log.warn("Failed to update trainer: ID {} does not exist", trainer.getUserId());
             throw new IllegalArgumentException("Trainer with ID " + trainer.getUserId() + " does not exist");
         }
 
-        trainerStorage.put(trainer.getUserId(), trainer);
         log.info("Trainer updated: ID={}, New Specialization={}", trainer.getUserId(), trainer.getSpecialization());
         return trainer;
     }

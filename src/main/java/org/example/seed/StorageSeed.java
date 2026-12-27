@@ -1,23 +1,25 @@
 package org.example.seed;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.entity.Trainee;
 import org.example.entity.Trainer;
-import org.example.entity.Training;
 import org.example.entity.TrainingType;
 import org.example.service.TraineeService;
 import org.example.service.TrainerService;
 import org.example.service.TrainingService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.ResourceUtils;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -25,65 +27,64 @@ public class StorageSeed {
     private final TraineeService traineeService;
     private final TrainerService trainerService;
     private final TrainingService trainingService;
+    private final String seedFilePath;
 
-    @Value("${seed.file.path}")
-    private String seedFilePath;
-
-    @Autowired
-    public StorageSeed(TraineeService traineeService, TrainerService trainerService, TrainingService trainingService) {
+    public StorageSeed(TraineeService traineeService, TrainerService trainerService, TrainingService trainingService,
+                       @Value("${seed.file.path}") String seedFilePath) {
         this.traineeService = traineeService;
         this.trainerService = trainerService;
         this.trainingService = trainingService;
+        this.seedFilePath = seedFilePath;
     }
 
     @PostConstruct
-    public void seedDatabase() {
-        log.info("Seeding database from file: {}", seedFilePath);
-
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            SeedData seedData = objectMapper.readValue(new File(seedFilePath), SeedData.class);
+    private void seedStorage() {
+        try (InputStream input = ResourceUtils.getURL(seedFilePath).openStream()) {
+            SeedData seedData = new ObjectMapper().readValue(input, SeedData.class);
+            if (seedData == null || seedData.getTrainees() == null || seedData.getTrainers() == null
+                    || seedData.getTrainings() == null) {
+                throw new IllegalArgumentException("Expected trainees, trainers and trainings arrays");
+            }
+            if (Stream.of(seedData.getTrainees(), seedData.getTrainers(), seedData.getTrainings())
+                    .flatMap(List::stream).anyMatch(Objects::isNull)) {
+                throw new IllegalArgumentException("Seed arrays must contain objects");
+            }
 
             for (Trainee trainee : seedData.getTrainees()) {
-                Trainee createdTrainee = traineeService.createTrainee(
+                traineeService.createTrainee(
                         trainee.getFirstName(),
                         trainee.getLastName(),
                         trainee.getDateOfBirth(),
                         trainee.getAddress()
                 );
-                log.info("Seeded Trainee: Username={}, ID={}", createdTrainee.getUsername(), createdTrainee.getUserId());
             }
 
             for (Trainer trainer : seedData.getTrainers()) {
-                Trainer createdTrainer = trainerService.createTrainer(
+                trainerService.createTrainer(
                         trainer.getFirstName(),
                         trainer.getLastName(),
                         trainer.getSpecialization()
                 );
-                log.info("Seeded Trainer: Username={}, ID={}", createdTrainer.getUsername(), createdTrainer.getUserId());
             }
 
-            // Load trainings
             for (TrainingData training : seedData.getTrainings()) {
-                TrainingType trainingType = new TrainingType(training.getTrainingType());
-                Training createdTraining = trainingService.createTraining(
+                trainingService.createTraining(
                         training.getTraineeId(),
                         training.getTrainerId(),
                         training.getTrainingName(),
-                        trainingType,
+                        new TrainingType(training.getTrainingType()),
                         training.getTrainingDate(),
                         Duration.ofMinutes(training.getTrainingDurationMinutes())
                 );
-                log.info("Seeded Training: Name={}, Type={}, TraineeID={}, TrainerID={}",
-                        createdTraining.getTrainingName(), createdTraining.getTrainingTypeName().getTrainingTypeName(),
-                        createdTraining.getTraineeId(), createdTraining.getTrainerId());
             }
 
-            log.info("Seeding completed successfully!");
-        } catch (IOException e) {
-            log.error("Error reading seeding file: {}", e.getMessage(), e);
+            log.info("Loaded {} trainees, {} trainers and {} training sessions",
+                    seedData.getTrainees().size(), seedData.getTrainers().size(), seedData.getTrainings().size());
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Could not load gym seed data from " + seedFilePath, e);
         }
     }
+
     @Getter
     private static class SeedData {
         private List<Trainee> trainees;

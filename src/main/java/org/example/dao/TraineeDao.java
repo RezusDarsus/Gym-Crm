@@ -14,11 +14,10 @@ public class TraineeDao {
         this.traineeStorage = traineeStorage;
     }
     public Trainee saveTrainee(Trainee trainee) {
-        if (traineeStorage.containsKey(trainee.getUserId())) {
+        if (traineeStorage.putIfAbsent(trainee.getUserId(), trainee) != null) {
             log.warn("Failed to save trainee: ID {} already exists", trainee.getUserId());
             throw new IllegalArgumentException("Trainee with ID " + trainee.getUserId() + " already exists");
         }
-        traineeStorage.put(trainee.getUserId(), trainee);
         log.info("Trainee saved: ID={}, Username={}", trainee.getUserId(), trainee.getUsername());
         return trainee;
     }
@@ -41,13 +40,12 @@ public class TraineeDao {
         return removed;
     }
     public Trainee updateTrainee(Trainee trainee) {
-        if (!traineeStorage.containsKey(trainee.getUserId())) {
+        if (traineeStorage.replace(trainee.getUserId(), trainee) == null) {
             log.warn("Failed to update trainee: ID {} does not exist", trainee.getUserId());
             throw new IllegalArgumentException("Trainee with ID " + trainee.getUserId() + " does not exist");
         }
 
-        traineeStorage.put(trainee.getUserId(), trainee);
-        log.info("Trainee updated: ID={}, New Address={}", trainee.getUserId(), trainee.getAddress());
+        log.info("Trainee updated: ID={}", trainee.getUserId());
         return trainee;
     }
 }

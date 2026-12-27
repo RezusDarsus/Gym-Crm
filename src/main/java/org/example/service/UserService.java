@@ -46,14 +46,17 @@ public class UserService {
     }
 
     public boolean isUsernameTaken(String username) {
-        boolean taken = this.traineeStorage.values().stream().anyMatch(t -> t.getUsername().equals(username))
-                || this.trainerStorage.values().stream().anyMatch(t -> t.getUsername().equals(username));
+        boolean taken = username != null && (this.traineeStorage.values().stream().anyMatch(t -> username.equals(t.getUsername()))
+                || this.trainerStorage.values().stream().anyMatch(t -> username.equals(t.getUsername())));
 
         log.debug("Checked if username '{}' is taken: {}", username, taken);
         return taken;
     }
 
     public String generateUsername(String firstName, String lastName) {
+        if (firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank()) {
+            throw new IllegalArgumentException("First and last names are required");
+        }
         String base = firstName + "." + lastName;
         String username = base;
         int counter = 1;
