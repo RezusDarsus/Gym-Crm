@@ -1,5 +1,7 @@
 # Gym CRM
 
+> **Learning history.** This repository preserves an earlier stage of the gym management project. See the [current Spring Boot API](https://github.com/RezusDarsus/SPRING-BOOT-REST-JWT) for endpoints, persistence and test instructions.
+
 Gym CRM is a Java application for registering trainees and trainers and scheduling sessions between them. It uses Spring Framework for dependency injection, Maven for builds, and in-memory storage. The command-line demo loads sample records and runs the same [`GymFacade`](src/main/java/org/example/facade/GymFacade.java) that Java callers use.
 
 ## Contents
